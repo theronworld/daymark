@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/theronworld/daymark/releases/latest"><strong>Download Latest (.dmg)</strong></a> ·
   <a href="https://superprofile.bio/vp/daymarkprompt">Get the AI Wallpaper Prompt</a> ·
   <a href="#building-from-source">Build from Source</a> ·
   <a href="LICENSE">MIT License</a>
