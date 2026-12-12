@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daymark Canvas</title>
+  <style>
+    :root,
+    body[data-theme="dark"] {
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      --font-serif: "EB Garamond", "New York", "Iowan Old Style", "Baskerville", Georgia, serif;
+
+      --ink-primary: #141414;
+      --ink-secondary: rgba(20, 20, 20, 0.78);
+      --ink-muted: rgba(48, 48, 48, 0.62);
+
+      --accent-dot: #141414;
+      --accent-ink: #303030;
+      --accent-wash: #303030;
+      --accent-wash-soft: rgba(20, 20, 20, 0.22);
+      --accent-pill-text: #F5F3EF;
+      --accent-glow: rgba(20, 20, 20, 0.34);
+
+      --week-bg: rgba(20, 20, 20, 0.06);
+      --week-text: #141414;
+
+      --hairline: rgba(20, 20, 20, 0.14);
+      --hairline-soft: rgba(20, 20, 20, 0.08);
+      --dot-ring: rgba(48, 48, 48, 0.36);
+      --dot-future-ring: rgba(48, 48, 48, 0.20);
+      --today-halo-bg: rgba(20, 20, 20, 0.10);
+      --today-halo-border: rgba(20, 20, 20, 0.56);
+      --track-bg: rgba(20, 20, 20, 0.12);
+      --grid-line: rgba(48, 48, 48, 0.14);
+      --streak-ink: #d95d16;
+      --streak-bg: rgba(217, 93, 22, 0.12);
+      --trend-up: #141414;
+      --trend-down: rgba(48, 48, 48, 0.62);
+      --backdrop-fill: rgba(245, 243, 239, 0.64);
+      --text-shadow-theme: 0 1px 6px rgba(245, 243, 239, 0.35);
+    }
+
+    body[data-theme="light"] {
+      --ink-primary: #F5F3EF;
+      --ink-secondary: rgba(245, 243, 239, 0.80);
+      --ink-muted: rgba(163, 163, 163, 0.85);
+
+      --accent-dot: #F5F3EF;
+      --accent-ink: #F5F3EF;
+      --accent-wash: #A3A3A3;
+      --accent-wash-soft: rgba(245, 243, 239, 0.24);
+      --accent-pill-text: #141414;
+      --accent-glow: rgba(245, 243, 239, 0.38);
+
+      --week-bg: rgba(245, 243, 239, 0.09);
+      --week-text: #F5F3EF;
+
+      --hairline: rgba(245, 243, 239, 0.14);
+      --hairline-soft: rgba(245, 243, 239, 0.08);
+      --dot-ring: rgba(163, 163, 163, 0.42);
+      --dot-future-ring: rgba(163, 163, 163, 0.22);
+      --today-halo-bg: rgba(245, 243, 239, 0.16);
+      --today-halo-border: rgba(245, 243, 239, 0.60);
+      --track-bg: rgba(245, 243, 239, 0.14);
+      --grid-line: rgba(163, 163, 163, 0.20);
+      --streak-ink: #fb923c;
+      --streak-bg: rgba(251, 146, 60, 0.16);
+      --trend-up: #F5F3EF;
+      --trend-down: #A3A3A3;
+      --backdrop-fill: rgba(20, 20, 20, 0.54);
+      --text-shadow-theme: 0 1px 10px rgba(20, 20, 20, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background: transparent !important;
+    }
+
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 64px 160px 110px 160px;
+      text-shadow: var(--text-shadow-theme, none);
+    }
+
+    .canvas-body {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+      transition: background-color 0.2s ease, padding 0.2s ease;
+    }
+
+    body.has-backdrop .canvas-body {
+      padding: 20px 24px;
+      border-radius: 18px;
+      border: 1px solid var(--hairline-soft);
+      background: var(--backdrop-fill);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    /* Top Summary Header (Borderless, floating in mist) */
+    .top-strip {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: clamp(190px, 23vw, 310px) minmax(180px, 1fr) clamp(185px, 19vw, 255px);
+      gap: clamp(14px, 2.6vw, 40px);
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .greeting-line {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(12.5px, 1.05vw, 14px);
+      font-weight: 400;
+      color: var(--ink-secondary);
+      line-height: 1.2;
+    }
+
+    .month-title {
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 3vw, 42px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.02;
+      color: var(--ink-primary);
+    }
+
+    .date-line {
+      font-family: var(--font-serif);
+      font-size: clamp(14.5px, 1.3vw, 17.5px);
+      font-weight: 400;
+      color: var(--ink-secondary);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    /* Center Sparkline */
+    .chart-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
+
+    .today-pct {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .sparkline-wrap {
+      width: 100%;
+      height: clamp(58px, 8vh, 80px);
+    }
+
+    .sparkline-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Right Enso Completion Block */
+    .donut-block {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 16px;
+    }
+
+    .enso-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+    }
+
+    .enso-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 400;
+      color: var(--ink-primary);
+    }
+
+    .donut-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-val {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    .stat-key {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Habit Matrix (Transparent, calm rows) */
+    .matrix-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .month-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 0;
+    }
+
+    .week-row,
+    .days-header-row,
+    .habit-row {
+      display: grid;
+      align-items: center;
+      column-gap: 4px;
+    }
+
+    .week-row,
+    .days-header-row {
+      flex-shrink: 0;
+    }
+
+    .habit-col-title {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      padding-left: 2px;
+    }
+
+    .week-pill {
+      height: 20px;
+      border-radius: 999px;
+      background: var(--week-bg);
+      color: var(--week-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 6px;
+    }
+
+    .week-pill.is-current-week {
+      background: var(--today-halo-bg);
+      border: 1px solid var(--today-halo-border);
+    }
+
+    .week-score {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 10px;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: 0.85;
+    }
+
+    .day-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px 0;
+    }
+
+    .day-letter {
+      font-size: 8.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      line-height: 1;
+    }
+
+    .day-num-badge {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      line-height: 1;
+    }
+
+    .day-head.is-today .day-letter {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .day-head.is-today .day-num-badge {
+      background: var(--today-halo-bg);
+      border: 1px solid var(--today-halo-border);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .goal-head,
+    .progress-head {
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.13em;
+      color: var(--ink-secondary);
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .habit-rows {
+      flex: 0 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .habit-row {
+      flex: 0 0 var(--habit-row-h, 34px);
+      height: var(--habit-row-h, 34px);
+      border-bottom: 1px solid var(--hairline-soft);
+      contain: layout style paint;
+    }
+
+    .habit-row:last-child {
+      border-bottom: none;
+    }
+
+    .habit-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-left: 2px;
+      padding-right: 8px;
+      min-width: 0;
+    }
+
+    .habit-dot-badge {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-dot);
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .habit-name {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(12.5px, 1.05vw, 15px);
+      font-weight: 400;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+
+    .streak-tag {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      background: var(--streak-bg);
+      color: var(--streak-ink);
+      font-size: 9.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .check-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .check-dot {
+      width: var(--dot-size, 14px);
+      height: var(--dot-size, 14px);
+      border-radius: 50%;
+      border: 1px solid var(--dot-ring);
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .check-dot.is-future {
+      border-color: var(--dot-future-ring);
+    }
+
+    .check-dot.is-today-pending {
+      border-color: var(--today-halo-border);
+      background: var(--today-halo-bg);
+    }
+
+    .check-dot.is-done {
+      border-color: transparent;
+      background: var(--accent-dot);
+      box-shadow: 0 0 0 1px var(--accent-wash-soft);
+    }
+
+    .check-dot.burst {
+      animation: dotRipple 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes dotRipple {
+      0% { transform: scale(0.75); box-shadow: 0 0 0 0 var(--accent-glow); }
+      55% { transform: scale(1.26); box-shadow: 0 0 12px 4px var(--accent-glow); }
+      100% { transform: scale(1); box-shadow: 0 0 0 1px var(--accent-wash-soft); }
+    }
+
+    .goal-cell {
+      font-family: var(--font-serif);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      text-align: center;
+    }
+
+    .progress-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 8px;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track-bg);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent-dot);
+    }
+
+    .progress-fraction {
+      font-family: var(--font-serif);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      width: 38px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Apple Calendar & Reminders Blocks Below Habits */
+    .bottom-panels {
+      flex: 0 0 auto;
+      margin-top: var(--reminders-gap, 12px);
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(16px, 3vw, 42px);
+      align-items: start;
+    }
+
+    .bottom-panels.has-both {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+    }
+
+    .reminders-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .reminders-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .reminders-title {
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
+
+    .reminders-count {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .reminders-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--reminder-cols, 2), minmax(0, 1fr));
+      column-gap: clamp(14px, 2.4vw, 34px);
+      row-gap: 5px;
+    }
+
+    .calendar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .calendar-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--dot-ring);
+      flex-shrink: 0;
+    }
+
+    .calendar-dot.is-now {
+      background: var(--accent-dot);
+      box-shadow: 0 0 0 2px var(--today-halo-bg);
+    }
+
+    .calendar-rel.is-now {
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    .reminder-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 2px 0;
+    }
+
+    .reminder-circle {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.2px solid var(--dot-ring);
+      flex-shrink: 0;
+    }
+
+    .reminder-circle.is-overdue {
+      border-color: var(--trend-down);
+    }
+
+    .reminder-text {
+      font-family: var(--font-serif);
+      font-size: clamp(12px, 1vw, 14px);
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .reminder-due {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 11px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .reminder-due.is-overdue {
+      color: var(--trend-down);
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-secondary);
+      text-align: center;
+    }
+
+    body.reduce-motion * {
+      animation: none !important;
+      transition: none !important;
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="stage" id="stage">
+    <div class="canvas-body">
+      <div class="top-strip" id="top-strip"></div>
+      <div class="matrix-area" id="matrix-area"></div>
+    </div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

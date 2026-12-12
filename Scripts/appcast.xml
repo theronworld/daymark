@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Daymark Changelog</title>
+    <link>https://downloads.theron.world/daymark/appcast.xml</link>
+    <description>Updates for Daymark for macOS.</description>
+    <language>en</language>
+    <item>
+      <title>Version 0.3.0</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 03 Dec 2026 18:00:00 +0000</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li>Desktop Habit Tracker with floating monthly bento dashboard and 365-day year overview.</li>
+          <li>Menu bar checklist popover with one-click habit toggles and streak tracking.</li>
+          <li>100% offline local storage with Obsidian Gold, Aurora Slate, and Midnight Mono themes.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://downloads.theron.world/daymark/Daymark-0.3.0.dmg"
+        length="0"
+        type="application/x-apple-diskimage"
+        sparkle:edSignature="REPLACE_WITH_SPARKLE_ED_SIGNATURE" />
+    </item>
+  </channel>
+</rss>

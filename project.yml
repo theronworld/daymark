@@ -1,0 +1,72 @@
+name: Daymark
+options:
+  bundleIdPrefix: world.theron
+  deploymentTarget:
+    macOS: "14.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+  configs:
+    Debug:
+      ONLY_ACTIVE_ARCH: YES
+    Release:
+      ARCHS: "arm64 x86_64"
+      ONLY_ACTIVE_ARCH: NO
+
+targets:
+  Daymark:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Daymark/App
+        excludes:
+          - Info.plist
+          - Daymark.entitlements
+      - path: Daymark/Settings
+      - path: Daymark/Habits
+      - path: Daymark/Reminders
+      - path: Daymark/Calendar
+      - path: Daymark/Focus
+      - path: Daymark/MenuBar
+      - path: Daymark/Canvas
+      - path: Daymark/Resources/Daymark.icns
+        buildPhase: resources
+      - path: Daymark/Resources/Brand
+        type: folder
+        buildPhase: resources
+      - path: Daymark/Resources/Renderer
+        type: folder
+        buildPhase: resources
+      - path: Daymark/Resources/Wallpapers
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Daymark
+        PRODUCT_MODULE_NAME: Daymark
+        PRODUCT_BUNDLE_IDENTIFIER: world.theron.daymark
+        INFOPLIST_FILE: Daymark/App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Daymark/App/Daymark.entitlements
+        COMBINE_HIDPI_IMAGES: YES
+
+  DaymarkTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: DaymarkTests
+    dependencies:
+      - target: Daymark
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: world.theron.daymark.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Daymark.app/Contents/MacOS/Daymark"
+        BUNDLE_LOADER: "$(TEST_HOST)"
